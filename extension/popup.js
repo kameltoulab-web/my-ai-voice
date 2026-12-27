@@ -43,19 +43,27 @@ chrome.storage.local.get(['selectedVoice', 'selectedRate'], (result) => {
     if (result.selectedRate) {
         rateSelect.value = result.selectedRate;
     }
+    sendSettingsToServer();
 });
 
-// Save voice on change
-voiceSelect.addEventListener('change', () => {
+// Save voice and rate on change and send to server
+async function sendSettingsToServer() {
     const voice = voiceSelect.value;
-    chrome.storage.local.set({ selectedVoice: voice });
-});
-
-// Save rate on change
-rateSelect.addEventListener('change', () => {
     const rate = rateSelect.value;
-    chrome.storage.local.set({ selectedRate: rate });
-});
+    chrome.storage.local.set({ selectedVoice: voice, selectedRate: rate });
+    try {
+        await fetch(`${SERVER_URL}/config`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ voice, rate })
+        });
+    } catch (e) {
+        console.error('Failed to send settings to server:', e);
+    }
+}
+
+voiceSelect.addEventListener('change', sendSettingsToServer);
+rateSelect.addEventListener('change', sendSettingsToServer);
 
 toggleBtn.addEventListener('click', async () => {
     try {

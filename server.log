@@ -1,0 +1,20 @@
+Starting AI Voice Server on http://127.0.0.1:5000
+ * Serving Flask app 'server'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.1.3:5000
+[33mPress CTRL+C to quit[0m
+
+==========================================
+[READ REQUEST] 🔔 Received speak request!
+🎙️ Voice: ar-SA-HamedNeural
+⚡ Speed/Rate: +0%
+📝 Text: تجربة بدء التشغيل التلقائي بعد التحديث... (Total: 38 chars)
+==========================================
+
+[SPEECH GENERATION] 🎙️ Voice: ar-SA-HamedNeural | ⚡ Rate: +0% | 📝 Text: 'تجربة بدء التشغيل التلقائي بعد التحديث'
+[SUCCESS] Audio successfully generated and saved to /home/bachir/سطح المكتب/my_ai_voice/output.mp3
+
+127.0.0.1 - - [27/Dec/2026 17:20:58] "POST /speak HTTP/1.1" 200 -

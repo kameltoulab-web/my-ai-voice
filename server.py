@@ -12,6 +12,8 @@ CORS(app)
 
 ARABIC_VOICE = "ar-SA-HamedNeural"
 ENGLISH_VOICE = "en-US-AndrewNeural"
+current_voice = ARABIC_VOICE
+current_rate = "-5%"
 is_enabled = True
 
 def stop_all_audio():
@@ -69,17 +71,31 @@ def get_voice_for_text(text):
         return ARABIC_VOICE
     return ENGLISH_VOICE
 
-async def generate_speech(text, output_file, voice=None, rate="-5%"):
+async def generate_speech(text, output_file, voice=None, rate=None):
+    global current_voice, current_rate
     if not voice:
-        voice = get_voice_for_text(text)
-    print(f"[DEBUG] Selected Voice: {voice}, Rate: {rate} for text: {repr(text)}")
+        voice = current_voice if current_voice else get_voice_for_text(text)
+    if not rate:
+        rate = current_rate if current_rate else "-5%"
+    print(f"\n[SPEECH GENERATION] 🎙️ Voice: {voice} | ⚡ Rate: {rate} | 📝 Text: {repr(text)}")
     communicate = edge_tts.Communicate(text, voice, rate=rate)
     await communicate.save(output_file)
-    print(f"[DEBUG] Audio successfully generated and saved to {output_file}")
+    print(f"[SUCCESS] Audio successfully generated and saved to {output_file}\n")
+
+@app.route('/config', methods=['POST'])
+def update_config():
+    global current_voice, current_rate
+    data = request.get_json(force=True, silent=True) or {}
+    if 'voice' in data and data['voice']:
+        current_voice = data['voice']
+    if 'rate' in data and data['rate']:
+        current_rate = data['rate']
+    print(f"[CONFIG UPDATE] ⚙️ New Voice: {current_voice} | New Rate: {current_rate}")
+    return jsonify({"status": "success", "voice": current_voice, "rate": current_rate}), 200
 
 @app.route('/speak', methods=['POST'])
 def speak():
-    global is_enabled
+    global is_enabled, current_voice, current_rate
     if not is_enabled:
         return jsonify({"status": "disabled"}), 200
 
@@ -99,8 +115,15 @@ def speak():
     if not text:
         return jsonify({"error": "No text provided"}), 400
 
-    requested_voice = data.get('voice')
-    requested_rate = data.get('rate', '-5%')
+    requested_voice = data.get('voice') or current_voice
+    requested_rate = data.get('rate') or current_rate
+
+    print(f"\n==========================================")
+    print(f"[READ REQUEST] 🔔 Received speak request!")
+    print(f"🎙️ Voice: {requested_voice}")
+    print(f"⚡ Speed/Rate: {requested_rate}")
+    print(f"📝 Text: {text[:100]}... (Total: {len(text)} chars)")
+    print(f"==========================================")
 
     try:
         output_file = os.path.abspath("output.mp3")
