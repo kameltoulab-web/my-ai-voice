@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "My AI Voice Reader",
+  "version": "1.0",
+  "description": "قراءة ردود جوجل الذكية بالصوت تلقائياً",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.google.com/*",
+    "http://localhost:5000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}
