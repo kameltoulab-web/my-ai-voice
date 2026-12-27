@@ -69,7 +69,7 @@ def get_voice_for_text(text):
         return ARABIC_VOICE
     return ENGLISH_VOICE
 
-async def generate_speech(text, output_file, voice=None, rate="+0%"):
+async def generate_speech(text, output_file, voice=None, rate="-5%"):
     if not voice:
         voice = get_voice_for_text(text)
     print(f"[DEBUG] Selected Voice: {voice}, Rate: {rate} for text: {repr(text)}")
@@ -100,7 +100,7 @@ def speak():
         return jsonify({"error": "No text provided"}), 400
 
     requested_voice = data.get('voice')
-    requested_rate = data.get('rate', '+0%')
+    requested_rate = data.get('rate', '-5%')
 
     try:
         output_file = os.path.abspath("output.mp3")
