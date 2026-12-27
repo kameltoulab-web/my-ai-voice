@@ -2,7 +2,7 @@ import os
 import subprocess
 import re
 import json
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 import edge_tts
 import asyncio
@@ -10,7 +10,8 @@ import asyncio
 app = Flask(__name__)
 CORS(app)
 
-VOICE = "ar-SA-HamedNeural"
+ARABIC_VOICE = "ar-SA-HamedNeural"
+ENGLISH_VOICE = "en-US-AndrewNeural"
 is_enabled = True
 
 def stop_all_audio():
@@ -41,21 +42,38 @@ def clean_text_for_tts(text):
     if not isinstance(text, str):
         text = str(text)
     
-    # Remove all punctuation and code symbols, keeping only Arabic letters, English letters, digits, and spaces
-    text = re.sub(r'[^a-zA-Z0-9\u0600-\u06FF\s]', ' ', text)
+    # Remove Markdown code blocks ``` ... ```
+    text = re.sub(r'```[\s\S]*?```', ' ', text)
+    # Remove inline code `...`
+    text = re.sub(r'`[^`]*`', ' ', text)
+    # Remove URLs
+    text = re.sub(r'https?:\/\/[^\s]+', ' ', text)
+    # Remove markdown headers #, ##, ###
+    text = re.sub(r'#+\s*', '', text)
+    # Remove markdown links [text](url) -> keep text
+    text = re.sub(r'\[([^\]]+)\]\([^\)]+\)', r'\1', text)
+    # Remove markdown blockquotes >
+    text = re.sub(r'^\s*>\s*', '', text, flags=re.MULTILINE)
+    # Remove markdown bold/italic symbols *, _, ~, **
+    text = re.sub(r'[*_~]', ' ', text)
+    
+    # Keep Arabic letters, English letters, digits, basic punctuation, and spaces
+    text = re.sub(r'[^a-zA-Z0-9\u0600-\u06FF\s.,!?;:]', ' ', text)
     text = re.sub(r'\s+', ' ', text).strip()
     return text
 
-def play_audio(file_path):
-    stop_all_audio()
-    print(f"[DEBUG] Playing audio file: {file_path} using mpg123")
-    os.system(f"mpg123 -q {file_path}")
+def get_voice_for_text(text):
+    if not text:
+        return ARABIC_VOICE
+    if re.search(r'[\u0600-\u06FF]', text):
+        return ARABIC_VOICE
+    return ENGLISH_VOICE
 
-async def generate_speech(text, output_file):
-    cleaned_text = clean_text_for_tts(text)
-    print(f"[DEBUG] edge_tts Input Type: {type(cleaned_text)}, Value (repr): {repr(cleaned_text)}")
-    print(f"[DEBUG] edge_tts Input Text (str): {cleaned_text}")
-    communicate = edge_tts.Communicate(cleaned_text, VOICE)
+async def generate_speech(text, output_file, voice=None, rate="+0%"):
+    if not voice:
+        voice = get_voice_for_text(text)
+    print(f"[DEBUG] Selected Voice: {voice}, Rate: {rate} for text: {repr(text)}")
+    communicate = edge_tts.Communicate(text, voice, rate=rate)
     await communicate.save(output_file)
     print(f"[DEBUG] Audio successfully generated and saved to {output_file}")
 
@@ -77,19 +95,17 @@ def speak():
     if isinstance(raw_text, bytes):
         raw_text = raw_text.decode('utf-8', errors='ignore')
 
-    print(f"Received raw text type: {type(raw_text)}, value: {repr(raw_text)}")
     text = clean_text_for_tts(raw_text)
-    print(f"Cleaned Arabic text type: {type(text)}, value: {repr(text)}")
-    
     if not text:
         return jsonify({"error": "No text provided"}), 400
 
-    try:
-        output_file = "output.mp3"
-        asyncio.run(generate_speech(text, output_file))
-        play_audio(output_file)
+    requested_voice = data.get('voice')
+    requested_rate = data.get('rate', '+0%')
 
-        return jsonify({"status": "success", "cleaned_text": text}), 200
+    try:
+        output_file = os.path.abspath("output.mp3")
+        asyncio.run(generate_speech(text, output_file, requested_voice, requested_rate))
+        return send_file(output_file, mimetype="audio/mpeg", as_attachment=False)
     except Exception as e:
         print(f"Error in speak: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -115,5 +131,5 @@ def status():
     return jsonify({"status": "running", "enabled": is_enabled}), 200
 
 if __name__ == '__main__':
-    print("Starting AI Voice Server on http://localhost:5000")
+    print("Starting AI Voice Server on http://127.0.0.1:5000")
     app.run(host='0.0.0.0', port=5000, debug=False)

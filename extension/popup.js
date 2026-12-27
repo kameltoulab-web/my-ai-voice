@@ -1,7 +1,9 @@
-const SERVER_URL = 'http://localhost:5000';
+const SERVER_URL = 'http://127.0.0.1:5000';
 
 const statusBox = document.getElementById('statusBox');
 const toggleBtn = document.getElementById('toggleBtn');
+const voiceSelect = document.getElementById('voiceSelect');
+const rateSelect = document.getElementById('rateSelect');
 
 async function updateState() {
     try {
@@ -33,6 +35,28 @@ function setUIState(enabled) {
     }
 }
 
+// Load saved settings using chrome.storage.local
+chrome.storage.local.get(['selectedVoice', 'selectedRate'], (result) => {
+    if (result.selectedVoice) {
+        voiceSelect.value = result.selectedVoice;
+    }
+    if (result.selectedRate) {
+        rateSelect.value = result.selectedRate;
+    }
+});
+
+// Save voice on change
+voiceSelect.addEventListener('change', () => {
+    const voice = voiceSelect.value;
+    chrome.storage.local.set({ selectedVoice: voice });
+});
+
+// Save rate on change
+rateSelect.addEventListener('change', () => {
+    const rate = rateSelect.value;
+    chrome.storage.local.set({ selectedRate: rate });
+});
+
 toggleBtn.addEventListener('click', async () => {
     try {
         const res = await fetch(`${SERVER_URL}/toggle`, { method: 'POST' });
@@ -41,7 +65,7 @@ toggleBtn.addEventListener('click', async () => {
             setUIState(data.enabled);
         }
     } catch (e) {
-        alert('تعذر الاتصال بخادم الصوت المحلي على http://localhost:5000');
+        alert('تعذر الاتصال بخادم الصوت المحلي على http://127.0.0.1:5000');
     }
 });
 

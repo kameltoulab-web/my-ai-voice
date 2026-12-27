@@ -6,7 +6,7 @@
     <style>
         body {
             font-family: system-ui, -apple-system, sans-serif;
-            width: 240px;
+            width: 260px;
             padding: 16px;
             margin: 0;
             background: #f9fafb;
@@ -36,6 +36,23 @@
             background: #fee2e2;
             color: #991b1b;
         }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        select {
+            width: 100%;
+            padding: 8px;
+            font-size: 13px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            background: white;
+        }
         button {
             width: 100%;
             padding: 10px;
@@ -62,6 +79,26 @@
 <body>
     <h2>🎙️ صوت الذكاء الاصطناعي</h2>
     <div id="statusBox" class="status active">الحالة: يعمل</div>
+    <div class="form-group">
+        <label for="voiceSelect">اختر الصوت / اللهجة:</label>
+        <select id="voiceSelect">
+          <option value="ar-DZ-AminaNeural">الدارجة الجزائرية (أمينة)</option>
+          <option value="ar-DZ-IsmaelNeural">الدارجة الجزائرية (إسماعيل)</option>
+          <option value="ar-SA-ZariyahNeural">العربية الفصحى (زارية)</option>
+          <option value="ar-SA-HamedNeural">العربية الفصحى (حامد)</option>
+          <option value="en-US-JennyNeural">الإنجليزية (Jenny)</option>
+          <option value="en-US-GuyNeural">الإنجليزية (Guy)</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="rateSelect">سرعة النطق:</label>
+        <select id="rateSelect">
+          <option value="+0%">عادي (100%)</option>
+          <option value="+10%">أسرع بقليل (+10%)</option>
+          <option value="+25%">سريع (+25%)</option>
+          <option value="-10%">أبطأ بقليل (-10%)</option>
+        </select>
+    </div>
     <button id="toggleBtn">إيقاف الصوت</button>
     <script src="popup.js"></script>
 </body>

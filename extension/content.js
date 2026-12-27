@@ -1,6 +1,6 @@
 // content.js - Control panel with Play (Green) and Stop (Red) buttons at bottom-left (UTF-8 JSON)
-const SERVER_URL = 'http://localhost:5000/speak';
-const STOP_URL = 'http://localhost:5000/stop';
+const SPEAK_URL = 'http://127.0.0.1:5000/speak';
+const STOP_URL = 'http://127.0.0.1:5000/stop';
 
 function cleanText(text) {
     if (!text) return '';
@@ -90,20 +90,42 @@ function createControlPanel() {
         }
 
         playBtn.innerHTML = '⏳ جاري القراءة...';
-        try {
-            await fetch(SERVER_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json; charset=utf-8'
-                },
-                body: JSON.stringify({ text: cleaned })
-            });
-            playBtn.innerHTML = '🔊 تشغيل الصوت';
-        } catch (err) {
-            console.error('Failed to play text:', err);
-            playBtn.innerHTML = '❌ خطأ';
-            setTimeout(() => { playBtn.innerHTML = '🔊 تشغيل الصوت'; }, 1500);
-        }
+        
+        chrome.storage.local.get(['selectedVoice', 'selectedRate'], async (result) => {
+            const voice = result.selectedVoice || 'ar-DZ-AminaNeural';
+            const rate = result.selectedRate || '+0%';
+            try {
+                const response = await fetch(SPEAK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json; charset=utf-8'
+                    },
+                    body: JSON.stringify({ text: cleaned, voice: voice, rate: rate })
+                });
+
+                if (response.ok) {
+                    const audioBlob = await response.blob();
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    
+                    if (window._currentAudio) {
+                        window._currentAudio.pause();
+                    }
+                    
+                    const audio = new Audio(audioUrl);
+                    window._currentAudio = audio;
+                    audio.play();
+
+                    playBtn.innerHTML = '🔊 تشغيل الصوت';
+                } else {
+                    playBtn.innerHTML = '❌ خطأ';
+                    setTimeout(() => { playBtn.innerHTML = '🔊 تشغيل الصوت'; }, 1500);
+                }
+            } catch (err) {
+                console.error('Failed to play text:', err);
+                playBtn.innerHTML = '❌ خطأ';
+                setTimeout(() => { playBtn.innerHTML = '🔊 تشغيل الصوت'; }, 1500);
+            }
+        });
     };
 
     // Stop Button (Red)
@@ -130,6 +152,10 @@ function createControlPanel() {
 
     stopBtn.onclick = async () => {
         try {
+            if (window._currentAudio) {
+                window._currentAudio.pause();
+                window._currentAudio.currentTime = 0;
+            }
             await fetch(STOP_URL, { method: 'POST' });
             stopBtn.innerHTML = '✓ تم الإيقاف';
             setTimeout(() => { stopBtn.innerHTML = '⏹️ إيقاف الصوت'; }, 1000);
